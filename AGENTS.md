@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Financial data is read only through `src/lib/finance/source.ts`; a live integration replaces that source with a server function, never browser-side credentials. Why: Stage 2 stays a swap, and no secret reaches the front end.
+- All figures shown by Clara are computed in `src/lib/finance/clara.ts` from integer cents; UI components only render. Why: totals must be exact and testable (`src/test/clara.test.ts`).
