@@ -201,7 +201,7 @@ export function ChatApp() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -228,6 +228,7 @@ export function ChatApp() {
 
   const active = conversations.find((c) => c.id === activeId) ?? null;
   const messages = active?.messages ?? [];
+  const pending = pendingId !== null;
 
   useEffect(() => {
     if (messages.length > 0 || pending) endRef.current?.scrollIntoView({ block: "end" });
@@ -267,7 +268,7 @@ export function ChatApp() {
     const conversationId = id;
     append(conversationId, { id: crypto.randomUUID(), role: "user", text });
     setDraft("");
-    setPending(true);
+    setPendingId(conversationId);
 
     timerRef.current = window.setTimeout(() => {
       try {
@@ -280,14 +281,13 @@ export function ChatApp() {
           retry: text,
         });
       } finally {
-        setPending(false);
+        timerRef.current = null;
+        setPendingId(null);
       }
     }, 450);
   }
 
   function newConversation() {
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    setPending(false);
     setActiveId(null);
     setDraft("");
     setMenuOpen(false);
@@ -295,13 +295,16 @@ export function ChatApp() {
   }
 
   function openConversation(id: string) {
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    setPending(false);
     setActiveId(id);
     setMenuOpen(false);
   }
 
   function deleteConversation(id: string) {
+    if (id === pendingId) {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+      setPendingId(null);
+    }
     setConversations((prev) => prev.filter((c) => c.id !== id));
     if (id === activeId) setActiveId(null);
   }
@@ -435,7 +438,7 @@ export function ChatApp() {
               ),
             )}
 
-            {pending && (
+            {pending && activeId === pendingId && (
               <ClaraBubble>
                 <p role="status" className="flex items-center gap-2 pt-1.5 text-sm text-muted-foreground">
                   <span className="flex gap-1" aria-hidden>
